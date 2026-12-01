@@ -42,9 +42,8 @@ public sealed class BatheGoldPower : AglaeaPower, ITailorAttackListener
             return;
         }
 
-        // 移除 min(Amount, 当前金丝) 层金丝，然后移除自身。
-        int remove = Math.Min(Amount, golden.Amount);
-        await PowerCmd.ModifyAmount(choiceContext, golden, -remove, Owner, null, true);
+        // 移除 min(Amount, 当前金丝) 层金丝（走统一入口，触发金丝成障），然后移除自身。
+        await GoldenThreadCmd.Remove(choiceContext, player, Amount, null);
         await PowerCmd.Remove(this);
     }
 }

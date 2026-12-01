@@ -1,9 +1,11 @@
 using BaseLib.Abstracts;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.MonsterMoves.MonsterMoveStateMachine;
 using MoeNegiMod.Aglaea.Character;
@@ -15,6 +17,7 @@ namespace MoeNegiMod.Aglaea.Monsters;
 
 /// <summary>
 /// 天谴斗士（赞达尔的爪牙）：50 血，只有一个循环招式【冲撞】。
+/// 【冲撞】：攻击，并将 1 张【眩晕】放入玩家抽牌堆。
 ///
 /// 机制（由 <see cref="AfterAddedToRoom"/> 挂载）：
 /// · 【战甲】：每被攻击 4 次，向所有玩家手牌放入 1 张【战甲】（<see cref="WarplatePower"/>）。
@@ -64,6 +67,10 @@ public sealed class AglaeaScourgeFighter : CustomMonsterModel
             .WithAttackerAnim("Attack", 0.25f)
             .WithHitFx("vfx/vfx_attack_blunt")
             .Execute(null);
+
+        // 攻击不变，同时将 1 张【眩晕】放入玩家抽牌堆。
+        await CardPileCmd.AddToCombatAndPreview<Dazed>(
+            targets, PileType.Draw, 1, null);
     }
 
     protected override string VisualsPath => AglaeaVisuals.ScourgeFighterScenePath;

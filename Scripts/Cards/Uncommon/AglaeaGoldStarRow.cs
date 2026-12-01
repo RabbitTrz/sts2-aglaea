@@ -18,7 +18,7 @@ public class AglaeaGoldStarRow() : AglaeaCard(1,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<TailorMaxHpBonusPower>("Bonus", 3m)
+        new PowerVar<TailorMaxHpBonusPower>("Bonus", 2m)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [

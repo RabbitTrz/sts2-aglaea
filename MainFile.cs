@@ -53,5 +53,8 @@ public class MainFile
 
         // 注册游戏内「模组配置」（设置菜单里的 Mod Configuration）：长特效开关。
         ModConfigRegistry.Register(ModId, new MoeNegiMod.Aglaea.AglaeaConfig());
+
+        // 临时诊断：图鉴卡槽复用会对每张卡跑 OnUpgrade，异常会导致重叠/消失。
+        MoeNegiMod.Aglaea.Compat.CompendiumSelfTest.Schedule();
     }
 }

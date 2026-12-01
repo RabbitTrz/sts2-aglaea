@@ -23,7 +23,7 @@ public class AglaeaVoidDance() : AglaeaCard(4,
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(10, ValueProp.Move),
         new RepeatVar(2),
-        new PowerVar<IntangiblePower>("Intangible", 2m)
+        new PowerVar<IntangiblePower>("Intangible", 1m)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [

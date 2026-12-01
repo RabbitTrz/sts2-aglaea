@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 披姿（X 费）：获得 X 层至高之姿。升级：X+1 层。
+/// 披姿（X 费）：获得 X 点能量。升级：X+1 点。
 /// </summary>
 public class AglaeaCladForm() : AglaeaCard(-1,
     CardType.Skill, CardRarity.Uncommon,
@@ -18,22 +18,14 @@ public class AglaeaCladForm() : AglaeaCard(-1,
 {
     protected override bool HasEnergyCostX => true;
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        .. TipPose
-    ];
-
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // 至高之姿的登场演出：仅在层数为 0 且本场战斗还没播过时触发（不阻塞结算）。
-        AglaeaVfx.PlaySupremeIntroOnce(cardPlay.Player.Creature);
-
         int x = ResolveEnergyXValue();
         if (IsUpgraded)
         {
             x++;
         }
 
-        await PowerCmd.Apply<SupremePosePower>(
-            choiceContext, cardPlay.Player.Creature, x, cardPlay.Player.Creature, this);
+        await PlayerCmd.GainEnergy(x, cardPlay.Player);
     }
 }

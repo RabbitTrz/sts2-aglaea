@@ -2,58 +2,60 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Saves.Runs;
+using MoeNegiMod.Aglaea.Powers;
 using System.Threading.Tasks;
 
 namespace MoeNegiMod.Aglaea.Relics;
 
 /// <summary>
-/// 光速螺旋桨（专属遗物，不进池）：每抽 10 张牌，获得 1 点力量。
-/// 由「火种」累计满 12 层时发放。
-///
-/// 计数跨回合累计，每场战斗开始时清零（牌面没有「本回合」限定）。
+/// 光速螺旋桨（普通）：每抽 15 张牌，本回合获得 3 点力量。
+/// 计数跨战斗保留（[SavedProperty]），统计所有抽牌（包括回合开始自然抽牌）。
 /// </summary>
-public class AglaeaLightSpeedPropeller : AglaeaExclusiveRelic
+public class AglaeaLightSpeedPropeller : AglaeaRelics
 {
-    /// <summary>每多少张抽牌给 1 点力量。</summary>
-    private const int CardsPerTrigger = 10;
+    private const int CardsPerTrigger = 15;
+
+    private const int StrengthPerTrigger = 2;
 
     private int _drawCount;
 
-    /// <summary>遗物图标上显示当前累计的抽牌数（0~9）。</summary>
-    public override bool ShowCounter => CombatManager.Instance.IsInProgress;
+    public override RelicRarity Rarity => RelicRarity.Rare;
 
-    public override int DisplayAmount => _drawCount;
+    [SavedProperty]
+    public int DrawCount
+    {
+        get => _drawCount;
+        set
+        {
+            AssertMutable();
+            _drawCount = value;
+            InvokeDisplayAmountChanged();
+        }
+    }
+
+    public override bool ShowCounter => true;
+
+    public override int DisplayAmount => DrawCount;
 
     public override async Task AfterCardDrawn(
         PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
     {
-        // 只数自己的抽牌。
         if (card.Owner != Owner)
         {
             return;
         }
 
-        _drawCount++;
-        if (_drawCount < CardsPerTrigger)
+        DrawCount++;
+
+        while (DrawCount >= CardsPerTrigger)
         {
-            InvokeDisplayAmountChanged();
-            return;
+            DrawCount -= CardsPerTrigger;
+            await PowerCmd.Apply<AglaeaLightSpeedStrengthPower>(
+                choiceContext, Owner.Creature, StrengthPerTrigger, Owner.Creature, null);
         }
-
-        _drawCount = 0;
-        InvokeDisplayAmountChanged();
-        await PowerCmd.Apply<StrengthPower>(
-            choiceContext, Owner.Creature, 1, Owner.Creature, null);
-    }
-
-    /// <summary>跨回合累计，所以只在战斗开始时清零。</summary>
-    public override Task BeforeCombatStart()
-    {
-        _drawCount = 0;
-        InvokeDisplayAmountChanged();
-        return Task.CompletedTask;
     }
 }

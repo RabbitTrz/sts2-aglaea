@@ -4,18 +4,22 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MoeNegiMod.Aglaea.Commands;
 using MoeNegiMod.Aglaea.Powers;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 列阵：召唤衣匠直至达到最大数量。消耗。升级：移除消耗。
+/// 列阵（2 费）：召唤最大数量的衣匠（最多实际召唤 20 次）；新召唤逻辑会把已有的衣匠替换一遍。消耗。
+/// 升级：去除消耗。
 /// </summary>
-public class AglaeaArray() : AglaeaCard(1,
+public class AglaeaArray() : AglaeaCard(2,
     CardType.Skill, CardRarity.Rare,
     TargetType.Self)
 {
+    private const int MaxSummons = 20;
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
@@ -24,19 +28,10 @@ public class AglaeaArray() : AglaeaCard(1,
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        int missing = TailorCmd.GetMaxTailors(cardPlay.Player) - TailorCmd.TailorCount(cardPlay.Player);
-        for (int i = 0; i < missing; i++)
+        int summons = Math.Min(MaxSummons, TailorCmd.GetMaxTailors(cardPlay.Player));
+        for (int i = 0; i < summons; i++)
         {
             await TailorCmd.Summon(choiceContext, cardPlay.Player, this);
-        }
-
-        // v0.1.3：再回满所有衣匠的生命值。
-        foreach (var tailor in TailorCmd.AliveTailors(cardPlay.Player))
-        {
-            if (tailor.CurrentHp < tailor.MaxHp)
-            {
-                await CreatureCmd.Heal(tailor, tailor.MaxHp - tailor.CurrentHp);
-            }
         }
     }
 

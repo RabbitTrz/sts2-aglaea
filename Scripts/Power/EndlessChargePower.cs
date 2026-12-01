@@ -1,54 +1,42 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace MoeNegiMod.Aglaea.Powers;
 
 /// <summary>
-/// 蓄势绵延（玩家身上的 Buff）：每消耗 2 层「至高之姿」，获得 1 层「至高之姿」。
-/// 内部计数累积至高之姿消耗层数，每满 2 层返还 1 层（余数保留）。
+/// 蓄势绵延：每回合开始时失去 2 点能量；至高之姿不会在回合开始时被消耗。
+/// 至高之姿的回合衰减在 SupremePosePower 中检查本能力是否存在。
 /// </summary>
-public sealed class EndlessChargePower : AglaeaPower, ISupremePoseConsumeListener
+public sealed class EndlessChargePower : AglaeaPower
 {
+    private const int EnergyLossPerTurn = 2;
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<SupremePosePower>(),
-        HoverTipFactory.FromPower<GoldenThreadPower>()
+        HoverTipFactory.FromPower<SupremePosePower>()
     ];
 
-    private const int ConsumedPerPose = 2;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new EnergyVar(EnergyLossPerTurn)
+    ];
 
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerStackType StackType => PowerStackType.Single;
 
-    private sealed class Data
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
-        public int Accumulated;
-    }
-
-    protected override object InitInternalData()
-    {
-        return new Data();
-    }
-
-    public async Task OnSupremePoseConsumed(int layers)
-    {
-        if (layers <= 0)
+        if (player != Owner.Player)
         {
             return;
         }
 
-        var data = GetInternalData<Data>();
-        data.Accumulated += layers;
-
-        while (data.Accumulated >= ConsumedPerPose)
-        {
-            data.Accumulated -= ConsumedPerPose;
-            await PowerCmd.Apply<SupremePosePower>(
-                new ThrowingPlayerChoiceContext(), Owner, 1, Owner, null);
-        }
+        Flash();
+        await PlayerCmd.LoseEnergy(EnergyLossPerTurn, player);
     }
 }

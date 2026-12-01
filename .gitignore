@@ -26,3 +26,6 @@ tools/workshop/
 *.pdb
 .DS_Store
 Thumbs.db
+# 美术批处理的中间预览 / 反编译临时文件
+tools/tmp_art/
+tools/tmp_decomp/

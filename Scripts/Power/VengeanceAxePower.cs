@@ -11,12 +11,12 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Powers;
 
 /// <summary>
-/// 复仇（黑潮蚀斧 / 黑潮蚀刃自身 Buff）：
-/// 每当有其他敌人被消灭时（其所在阵营的其它生物死亡），获得 1 点[gold]力量[/gold]。
+/// 复仇（黑潮蚀斧自身 Buff）：
+/// 每当有其他敌人被消灭时（其所在阵营的其它生物死亡），获得 Amount 点[gold]力量[/gold]。
 ///
 /// 「敌方目标」是设计文档中站在玩家视角的写法 —— 即自己的同阵营生物：
 /// 玩家先杀爪牙会让它们越来越强（复仇）。
-/// 2026-10-05：黑潮蚀刃也挂上了这个效果，显示名从「复仇之斧」改为「复仇」。
+/// v0.2.0 平衡：黑潮蚀刃不再拥有复仇；黑潮蚀斧的复仇改为 +4 力量。
 /// </summary>
 public sealed class VengeanceAxePower : AglaeaPower
 {
@@ -47,6 +47,6 @@ public sealed class VengeanceAxePower : AglaeaPower
             return;
         }
 
-        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, 1, Owner, null);
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Amount, Owner, null);
     }
 }

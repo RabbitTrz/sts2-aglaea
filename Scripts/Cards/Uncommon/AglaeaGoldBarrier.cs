@@ -10,25 +10,29 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 金丝成障：存在衣匠时，你受到的伤害减少 1 点。升级：获得固有。
+/// 金丝成障：金丝被移除时，按移除的层数获得格挡。升级：每层 2 点格挡。
 /// </summary>
 public class AglaeaGoldBarrier() : AglaeaCard(1,
     CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new DynamicVar("Multiplier", 1m)
+    ];
+
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        TipTailor
+        HoverTipFactory.FromPower<GoldenThreadPower>()
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // 效果本身不叠层（PowerStackType.Single），层数固定传 1。
         await PowerCmd.Apply<GoldBarrierPower>(
-            choiceContext, cardPlay.Player.Creature, 1, cardPlay.Player.Creature, this);
+            choiceContext, cardPlay.Player.Creature,
+            DynamicVars["Multiplier"].IntValue, cardPlay.Player.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Innate);
+        DynamicVars["Multiplier"].UpgradeValueBy(1m);
     }
 }

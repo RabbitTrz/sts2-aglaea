@@ -10,14 +10,13 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 纬线：将抽牌堆、弃牌堆与手牌中的连携打击全部打出，并将其消耗。消耗。
+/// 纬线：无论连携打击处于何处（手牌/抽牌堆/弃牌堆/消耗堆），将其打出并消耗。
+/// 升级：打出升级后的连携打击。新版没有“消耗”词条。
 /// </summary>
 public class AglaeaWeftLine() : AglaeaCard(2,
     CardType.Skill, CardRarity.Rare,
     TargetType.Self)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromCard<AglaeaLinkedStrike>()
     ];
@@ -26,22 +25,27 @@ public class AglaeaWeftLine() : AglaeaCard(2,
     {
         var player = cardPlay.Player;
 
-        // 收集手牌、抽牌堆、弃牌堆中所有连携打击。
         var linked = new List<CardModel>();
         linked.AddRange(CardPile.GetCards(player, PileType.Hand).Where(c => c is AglaeaLinkedStrike));
         linked.AddRange(CardPile.GetCards(player, PileType.Draw).Where(c => c is AglaeaLinkedStrike));
         linked.AddRange(CardPile.GetCards(player, PileType.Discard).Where(c => c is AglaeaLinkedStrike));
+        linked.AddRange(CardPile.GetCards(player, PileType.Exhaust).Where(c => c is AglaeaLinkedStrike));
 
         foreach (var card in linked)
         {
+            // 消耗堆里的牌先移回战斗区，才能走正常的打出流程。
+            if (card.Pile?.Type == PileType.Exhaust)
+            {
+                await CardPileCmd.Add(card, PileType.Play);
+            }
+
+            if (IsUpgraded && card.IsUpgradable)
+            {
+                CardCmd.Upgrade(card);
+            }
+
             await CardCmd.AutoPlay(choiceContext, card, null);
-            // 打出后消耗。
             await CardCmd.Exhaust(choiceContext, card);
         }
-    }
-
-    protected override void OnUpgrade()
-    {
-        RemoveKeyword(CardKeyword.Exhaust);
     }
 }

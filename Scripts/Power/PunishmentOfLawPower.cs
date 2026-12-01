@@ -35,7 +35,7 @@ public sealed class PunishmentOfLawPower : AglaeaPower
         }
 
         // 「失去生命」不是伤害：绕过格挡、不触发受击类钩子，与衣匠攻击扣血同一套写法。
-        Owner.LoseHpInternal(Owner.MaxHp / 4, ValueProp.Unblockable | ValueProp.Unpowered);
+        Owner.LoseHpInternal(Owner.MaxHp / 4);
 
         // LoseHpInternal 只改血量、不处理死亡，必须补一刀 Kill 才会走死亡流程。
         if (!Owner.IsAlive)

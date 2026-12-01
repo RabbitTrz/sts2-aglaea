@@ -13,16 +13,13 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 绞丝：移除所有「至高之姿」。每移除 1 层，获得 7 点[gold]格挡[/gold]。升级后每层获得 9 点。
-/// （v0.1.3 改动：原先移除的是「金丝」，现改为「至高之姿」。）
-///
-/// 注意：移除至高之姿会连带触发它自身的 AfterRemoved（清空金丝），这是既有设计。
+/// 绞丝：退出至高之姿。每移除 1 层，获得 15 点[gold]格挡[/gold]。升级后每层 20 点。
 /// </summary>
 public class AglaeaWring() : AglaeaCard(1,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(15, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         .. TipPose
@@ -30,8 +27,7 @@ public class AglaeaWring() : AglaeaCard(1,
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // 走「直接移除」入口：会通知静息蓄势按层数给力量。
-        int removed = await SupremePoseCmd.RemoveAllDirectly(choiceContext, cardPlay.Player, this);
+        int removed = await SupremePoseCmd.Exit(choiceContext, cardPlay.Player, this);
         if (removed <= 0)
         {
             return;
@@ -43,6 +39,6 @@ public class AglaeaWring() : AglaeaCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(2m);
+        DynamicVars.Block.UpgradeValueBy(5m);
     }
 }

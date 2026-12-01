@@ -11,29 +11,27 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 华珠之礼：获得 3 层「至高之姿」。升级后获得 5 层。
+/// 华珠之礼：获得 2 点能量，失去 1 点能量。升级：获得 3 点，失去 2 点。
 /// </summary>
-public class AglaeaPearlGift() : AglaeaCard(3,
+public class AglaeaPearlGift() : AglaeaCard(0,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<SupremePosePower>("Pose", 3m)];
-
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        .. TipPose
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new EnergyVar(2),
+        new EnergyVar("Lose", 1)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // 至高之姿的登场演出：仅在层数为 0 且本场战斗还没播过时触发（不阻塞结算）。
-        AglaeaVfx.PlaySupremeIntroOnce(cardPlay.Player.Creature);
-
-        await PowerCmd.Apply<SupremePosePower>(
-            choiceContext, cardPlay.Player.Creature, DynamicVars["Pose"].IntValue, cardPlay.Player.Creature, this);
+        var player = cardPlay.Player;
+        await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, player);
+        await PlayerCmd.LoseEnergy(DynamicVars["Lose"].IntValue, player);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Pose"].UpgradeValueBy(2m);
+        DynamicVars.Energy.UpgradeValueBy(1m);
+        DynamicVars["Lose"].UpgradeValueBy(1m);
     }
 }

@@ -52,7 +52,7 @@ public class Aglaea : PlaceholderCharacterModel
 
 	public override CardPoolModel CardPool => ModelDb.CardPool<AglaeaCardPool>();
 	public override RelicPoolModel RelicPool => ModelDb.RelicPool<AglaeaRelicPool>();
-	public override PotionPoolModel PotionPool => ModelDb.PotionPool<SharedPotionPool>();
+	public override PotionPoolModel PotionPool => ModelDb.PotionPool<AglaeaPotionPool>();
 
 	/*  PlaceholderCharacterModel will utilize placeholder basegame assets for most of your character assets until you
 		override all the other methods that define those assets.

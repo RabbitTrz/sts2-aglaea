@@ -1,17 +1,17 @@
 using MegaCrit.Sts2.Core.Entities.Relics;
-using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MoeNegiMod.Aglaea.Commands;
-using System.Threading.Tasks;
 
 namespace MoeNegiMod.Aglaea.Relics;
 
-public class AglaeaToy : AglaeaRelics
+/// <summary>
+/// 黄金手链（初始遗物）：战斗开始时获得 2 点能量；每获得 12 点能量，获得 1 层至高之姿。
+/// </summary>
+public class AglaeaToy : AglaeaEnergyBracelet
 {
     public override RelicRarity Rarity => RelicRarity.Starter;
 
-    // 战斗开始时召唤一名衣匠。
-    public override async Task BeforeCombatStart()
-    {
-        await TailorCmd.Summon(new BlockingPlayerChoiceContext(), Owner, this);
-    }
+    protected override int CombatStartEnergy => 1;
+
+    protected override int EnergyPerTrigger => 12;
+
+    protected override int PosePerTrigger => 1;
 }

@@ -14,6 +14,7 @@ using MoeNegiMod.Aglaea.Extensions;
 using MoeNegiMod.Aglaea.Monsters;
 using MoeNegiMod.Aglaea.Powers;
 using MoeNegiMod.Aglaea.Relics;
+using MoeNegiMod.Aglaea.Trials;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,10 +29,32 @@ public static class TailorCmd
 {
     public const int MaxTailors = 3;
 
+    /// <summary>衣匠最大数量绝对上限（门径等效果也不能超过）。</summary>
+    public const int AbsoluteMaxTailors = 99;
+
     /// <summary>衣匠单次攻击的基础伤害（金丝等外部加成在此基础上叠加）。</summary>
     public const int TailorAttackDamage = 3;
 
-    /// <summary>玩家当前可拥有的衣匠最大数量（基础上限 + 能力加成）。</summary>
+    /// <summary>衣匠死亡来源（供“岁月的试炼”等只关心受击死亡的监听使用）。</summary>
+    public enum TailorDeathCause
+    {
+        None,
+        AttackCost,
+        DamageAbsorbed,
+        SummonReplace,
+    }
+
+    public static TailorDeathCause LastDeathCause { get; private set; } = TailorDeathCause.None;
+
+    /// <summary>门径试炼的额外召唤进行中：避免额外召唤再触发额外召唤。</summary>
+    private static bool _extraSummoning;
+
+    public static void SetDeathCause(TailorDeathCause cause)
+    {
+        LastDeathCause = cause;
+    }
+
+    /// <summary>玩家当前可拥有的衣匠最大数量（基础上限 + 能力加成，封顶 99）。</summary>
     public static int GetMaxTailors(Player player)
     {
         int bonus = 0;
@@ -40,7 +63,7 @@ public static class TailorCmd
         {
             bonus = limit.Amount;
         }
-        return MaxTailors + bonus;
+        return System.Math.Min(AbsoluteMaxTailors, MaxTailors + bonus);
     }
 
     /// <summary>当前存活的衣匠数量。</summary>
@@ -59,29 +82,62 @@ public static class TailorCmd
 
     /// <summary>
     /// 召唤一名衣匠。
-    /// 已达上限时（v0.1.3 机制改动）改为【把生命值最低的衣匠回满血】——
-    /// 原先的行为是往抽牌堆放一张若虫，因为衣匠攻击现在会掉血，需要一条补血途径。
+    /// 已达上限时（v0.2.0 机制改动）：先让当前生命最低的衣匠死亡，再进行召唤。
+    /// 替换死亡会正常触发若虫/密针等死亡效果，但不触发锻泪匠躯（非受击）。
     /// </summary>
     public static async Task<Creature?> Summon(
         PlayerChoiceContext choiceContext, Player player, AbstractModel? source)
     {
-        if (TailorCount(player) >= GetMaxTailors(player))
+        // 负世的试炼：你无法再拥有召唤物。
+        if (player.Creature.GetPower<WorldBearingTrialPower>() != null)
         {
-            var lowest = AliveTailors(player).OrderBy(c => c.CurrentHp).FirstOrDefault();
-            if (lowest != null && lowest.CurrentHp < lowest.MaxHp)
-            {
-                await CreatureCmd.Heal(lowest, lowest.MaxHp - lowest.CurrentHp);
-            }
             return null;
         }
 
+        if (TailorCount(player) >= GetMaxTailors(player))
+        {
+            var lowest = AliveTailors(player)
+                .OrderBy(c => c.CurrentHp)
+                .FirstOrDefault();
+            if (lowest == null)
+            {
+                return null;
+            }
+
+            SetDeathCause(TailorDeathCause.SummonReplace);
+            try
+            {
+                lowest.LoseHpInternal(lowest.CurrentHp);
+                await CleanupDeadTailors(choiceContext, player, source);
+            }
+            finally
+            {
+                SetDeathCause(TailorDeathCause.None);
+            }
+        }
+
         Creature tailor = await PlayerCmd.AddPet<AglaeaTailorMonster>(player);
+
+        // 岁月的试炼：新召唤的衣匠额外获得最大生命值（已有衣匠不受影响）。
+        var timeTrial = player.Creature.GetPower<TimeTrialPower>();
+        if (timeTrial != null && timeTrial.Amount > 0)
+        {
+            await CreatureCmd.GainMaxHp(tailor, (int)timeTrial.Amount);
+        }
 
         // 应用衣匠额外最大生命（由诛线/金星行列等牌叠加）。
         var maxHpBonus = player.Creature.GetPower<TailorMaxHpBonusPower>();
         if (maxHpBonus != null && maxHpBonus.Amount > 0)
         {
             await CreatureCmd.GainMaxHp(tailor, maxHpBonus.Amount);
+        }
+
+        // 门径的试炼：召唤的衣匠【当前生命值】降为最大生命值的一半（向下取整）。
+        // 必须在所有最大生命加成（岁月、诛线等）结算之后再取半。
+        var pathwayTrial = player.Creature.GetPower<PathwayTrialPower>();
+        if (pathwayTrial != null)
+        {
+            tailor.SetCurrentHpInternal(tailor.MaxHp / 2);
         }
 
         // 显示所有衣匠的血条。v0.113 起 NCombatRoom 的 SetCreatureIsInteractable 已移除，
@@ -116,6 +172,20 @@ public static class TailorCmd
 
         // 召唤后重排编队（本体左移、衣匠排到右侧，与亡灵契约师一致）。
         AglaeaFormation.Refresh(player);
+
+        // 门径的试炼：每次召唤额外召唤 1 次（额外召唤本身不再触发，避免无限递归）。
+        if (pathwayTrial != null && !_extraSummoning)
+        {
+            _extraSummoning = true;
+            try
+            {
+                await Summon(choiceContext, player, source);
+            }
+            finally
+            {
+                _extraSummoning = false;
+            }
+        }
 
         return tailor;
     }
@@ -172,24 +242,26 @@ public static class TailorCmd
         }
     }
 
-    // 「诛线」已改为无条件 +1 且不跨战斗继承，不再需要跨局斩杀记录，故整段注释掉。
-    // 保留代码以便日后恢复「斩杀累计」机制。
-    // /// <summary>
-    // /// 记录一次「诛线」斩杀：确保玩家身上挂着诛线记录遗物，并把其层数 +1。
-    // /// 层数跨战斗保留（随存档持久化），战斗开始时由遗物重新挂载衣匠最大生命加成。
-    // /// </summary>
-    // public static async Task RecordExecution(
-    //     PlayerChoiceContext choiceContext, Player player, AbstractModel? source)
-    // {
-    //     var record = player.Relics.OfType<AglaeaExecutionRecord>().FirstOrDefault();
-    //     if (record == null)
-    //     {
-    //         // index = -1：追加到遗物栏末尾。
-    //         record = await RelicCmd.Obtain<AglaeaExecutionRecord>(player);
-    //     }
-    //
-    //     record.Kills += 1;
-    // }
+    /// <summary>
+    /// 记录一次「诛线」斩杀：确保玩家身上挂着诛线记录遗物，并累计本次提升的最大生命值。
+    /// 层数跨战斗保留（随存档持久化），战斗开始时由遗物重新挂载衣匠最大生命加成。
+    /// </summary>
+    public static async Task RecordExecution(
+        PlayerChoiceContext choiceContext, Player player, AbstractModel? source, int amount)
+    {
+        if (amount <= 0)
+        {
+            return;
+        }
+
+        var record = player.Relics.OfType<AglaeaExecutionRecord>().FirstOrDefault();
+        if (record == null)
+        {
+            record = await RelicCmd.Obtain<AglaeaExecutionRecord>(player);
+        }
+
+        record.Kills += amount;
+    }
 
     /// <summary>
     /// 优先选择带「间隙织线」的存活敌人，否则随机一名存活敌人；无敌人返回 null。
@@ -294,11 +366,19 @@ public static class TailorCmd
             await ForgedTearBodyPower.TriggerFromTailor(choiceContext, player, tailor);
         }
 
-        tailor.LoseHpInternal(1, ValueProp.Unblockable | ValueProp.Unpowered);
-
-        if (!tailor.IsAlive)
+        SetDeathCause(TailorDeathCause.AttackCost);
+        try
         {
-            await CleanupDeadTailors(choiceContext, player);
+            tailor.LoseHpInternal(1);
+
+            if (!tailor.IsAlive)
+            {
+                await CleanupDeadTailors(choiceContext, player);
+            }
+        }
+        finally
+        {
+            SetDeathCause(TailorDeathCause.None);
         }
     }
 
@@ -388,9 +468,9 @@ public static class TailorCmd
             }
         }
 
-        // v0.1.3：每次攻击后衣匠失去 1 点生命。「额外攻击」不消耗。
+        // 每次攻击后衣匠失去 1 点生命；处于至高之姿时不扣血。「额外攻击」始终不消耗。
         // 放在 target 循环之外——「广织成网」一次攻击打所有敌人，也只算一次攻击。
-        if (!extraAttack)
+        if (!extraAttack && player.Creature.GetPower<SupremePosePower>() == null)
         {
             await PayAttackCost(choiceContext, player, tailor);
         }

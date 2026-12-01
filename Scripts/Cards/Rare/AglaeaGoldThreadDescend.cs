@@ -19,6 +19,8 @@ public class AglaeaGoldThreadDescend() : AglaeaCard(1,
     CardType.Attack, CardRarity.Rare,
     TargetType.AnyEnemy)
 {
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(10, ValueProp.Move),
         new PowerVar<SupremePosePower>("Pose", 1m)

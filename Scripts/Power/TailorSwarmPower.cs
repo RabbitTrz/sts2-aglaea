@@ -161,26 +161,34 @@ public sealed class TailorSwarmPower : AglaeaPower
         var drains = new List<PendingDrain>(_pendingDrains);
         _pendingDrains.Clear();
 
-        foreach (var drain in drains)
+        TailorCmd.SetDeathCause(TailorCmd.TailorDeathCause.DamageAbsorbed);
+        try
         {
-            if (!drain.Tailor.IsAlive)
+            foreach (var drain in drains)
             {
-                continue;
+                if (!drain.Tailor.IsAlive)
+                {
+                    continue;
+                }
+
+                // 这一下会把它打死：在扣血之前触发锻泪匠躯（dealer 用这名衣匠）。
+                if (drain.Amount >= drain.Tailor.CurrentHp)
+                {
+                    await ForgedTearBodyPower.TriggerFromTailor(choiceContext, Owner.Player, drain.Tailor);
+                }
+
+                drain.Tailor.LoseHpInternal(drain.Amount);
             }
 
-            // 这一下会把它打死：在扣血之前触发锻泪匠躯（dealer 用这名衣匠）。
-            if (drain.Amount >= drain.Tailor.CurrentHp)
+            if (drains.Count > 0)
             {
-                await ForgedTearBodyPower.TriggerFromTailor(choiceContext, Owner.Player, drain.Tailor);
+                // 统一走 TailorCmd 的清理：衣匠攻击掉血致死走的是同一套收尾。
+                await TailorCmd.CleanupDeadTailors(choiceContext, Owner.Player, cardSource);
             }
-
-            drain.Tailor.LoseHpInternal(drain.Amount, drain.Props);
         }
-
-        if (drains.Count > 0)
+        finally
         {
-            // 统一走 TailorCmd 的清理：衣匠攻击掉血致死（v0.1.3）走的是同一套收尾。
-            await TailorCmd.CleanupDeadTailors(choiceContext, Owner.Player, cardSource);
+            TailorCmd.SetDeathCause(TailorCmd.TailorDeathCause.None);
         }
     }
 }

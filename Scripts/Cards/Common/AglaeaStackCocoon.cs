@@ -4,42 +4,37 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.ValueProps;
+using MoeNegiMod.Aglaea.Powers;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 叠茧：获得 5 点[gold]格挡[/gold]，并打出 1 张抽牌堆中的若虫。升级后 8 点[gold]格挡[/gold]。
+/// 叠茧：下一次打出若虫时，获得 10 点格挡。升级后 13 点。多张叠茧叠加到同一次若虫。
 /// </summary>
 public class AglaeaStackCocoon() : AglaeaCard(1,
     CardType.Skill, CardRarity.Common,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new PowerVar<StackCocoonPower>("Block", 10m)
+    ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromCard<AglaeaChrysalis>()
+        HoverTipFactory.FromCard<AglaeaChrysalis>(),
+        HoverTipFactory.FromPower<StackCocoonPower>()
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CommonActions.CardBlock(this, cardPlay);
-
-        // 打出 1 张抽牌堆中的若虫。走 AutoPlay，若虫自己的结算（加能量、抽牌）照常。
-        var chrysalis = PileType.Draw.GetPile(cardPlay.Player).Cards
-            .OfType<AglaeaChrysalis>()
-            .FirstOrDefault();
-        if (chrysalis != null)
-        {
-            await CardCmd.AutoPlay(choiceContext, chrysalis, null);
-        }
+        await PowerCmd.Apply<StackCocoonPower>(
+            choiceContext, cardPlay.Player.Creature,
+            DynamicVars["Block"].IntValue, cardPlay.Player.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(3m);
+        DynamicVars["Block"].UpgradeValueBy(3m);
     }
 }

@@ -22,7 +22,7 @@ public class AglaeaChargeForm() : AglaeaCard(0,
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new EnergyVar(1),
         new CardsVar(1),
-        new PowerVar<SupremePosePower>("Pose", 2m)
+        new PowerVar<SupremePosePower>("Pose", 1m)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [

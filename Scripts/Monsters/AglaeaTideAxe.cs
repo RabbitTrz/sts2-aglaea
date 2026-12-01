@@ -16,7 +16,7 @@ namespace MoeNegiMod.Aglaea.Monsters;
 /// <summary>
 /// 黑潮蚀斧（赞达尔的爪牙）：25 血，只有一个循环招式【怒潮】。
 ///
-/// 机制【复仇之斧】：每当有其他敌人被消灭时，获得 1 点力量
+/// 机制【复仇之斧】：每当有其他敌人被消灭时，获得 4 点力量
 /// （<see cref="VengeanceAxePower"/>，由 <see cref="AfterAddedToRoom"/> 挂载）。
 /// 由【DEFRAG 生命优化】随机召唤出场，出场时带【律法的惩戒】。
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class AglaeaTideAxe : CustomMonsterModel
     {
         await base.AfterAddedToRoom();
         await PowerCmd.Apply<VengeanceAxePower>(
-            new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
+            new ThrowingPlayerChoiceContext(), Creature, 4, Creature, null);
     }
 
     protected override MonsterMoveStateMachine GenerateMoveStateMachine()

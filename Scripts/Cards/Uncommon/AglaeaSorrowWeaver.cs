@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MoeNegiMod.Aglaea.Character;
 using MoeNegiMod.Aglaea.Powers;
 using System.Collections.Generic;
@@ -12,14 +13,14 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Aglaea.Cards;
 
 /// <summary>
-/// 苦难织者：获得 15 层至高之姿。打出后放回手牌。升级：获得保留。
-/// （v0.1.4 改动：7 费 → 6 费；10 层 → 15 层。回手牌不会形成无限循环。）
+/// 苦难织者：被抽到时自动打出。失去所有能量，获得 1 点能量（升级 2），获得 1 层至高之姿。
+/// 不消耗，打出后进弃牌堆。
 /// </summary>
-public class AglaeaSorrowWeaver() : AglaeaCard(6,
+public class AglaeaSorrowWeaver() : AglaeaCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<SupremePosePower>("Pose", 15m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         .. TipPose
@@ -27,18 +28,33 @@ public class AglaeaSorrowWeaver() : AglaeaCard(6,
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        // 至高之姿的登场演出：仅在层数为 0 且本场战斗还没播过时触发（不阻塞结算）。
         AglaeaVfx.PlaySupremeIntroOnce(cardPlay.Player.Creature);
 
+        var player = cardPlay.Player;
+        await PlayerCmd.SetEnergy(0, player);
+        await PlayerCmd.GainEnergy(DynamicVars.Energy.IntValue, player);
         await PowerCmd.Apply<SupremePosePower>(
-            choiceContext, cardPlay.Player.Creature, DynamicVars["Pose"].IntValue, cardPlay.Player.Creature, this);
+            choiceContext, player.Creature, 1, player.Creature, this);
+    }
 
-        // 打出后放回手牌（与「回缝」同一套写法，已实机验证过）。
-        await CardPileCmd.Add(this, PileType.Hand);
+    // 战斗内新生成的副本也补挂自动打出驱动；初始牌组由手链在战斗开始时挂载。
+    public override async Task AfterCardEnteredCombat(CardModel card)
+    {
+        if (card != this || card.Owner?.Creature == null)
+        {
+            return;
+        }
+
+        var owner = card.Owner;
+        if (owner.Creature.GetPower<SorrowWeaverAutoPlayPower>() == null)
+        {
+            await PowerCmd.Apply<SorrowWeaverAutoPlayPower>(
+                new ThrowingPlayerChoiceContext(), owner.Creature, 1, owner.Creature, null);
+        }
     }
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Retain);
+        DynamicVars.Energy.UpgradeValueBy(1m);
     }
 }

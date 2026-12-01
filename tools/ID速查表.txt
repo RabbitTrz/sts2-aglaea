@@ -116,6 +116,21 @@
   领袖魅力  MOENEGIMOD-AGLAEA_LEADERSHIP_CHARM
   饲茧    MOENEGIMOD-AGLAEA_FEED_COCOON
 
+  逐火的试炼（Token 能力牌）：
+  浪漫的试炼  MOENEGIMOD-AGLAEA_TRIAL_ROMANCE
+  门径的试炼  MOENEGIMOD-AGLAEA_TRIAL_PATHWAY
+  纷争的试炼  MOENEGIMOD-AGLAEA_TRIAL_STRIFE
+  死生的试炼  MOENEGIMOD-AGLAEA_TRIAL_LIFE_DEATH
+  理性的试炼  MOENEGIMOD-AGLAEA_TRIAL_REASON
+  天空的试炼  MOENEGIMOD-AGLAEA_TRIAL_SKY
+  诡计的试炼  MOENEGIMOD-AGLAEA_TRIAL_TRICKERY
+  负世的试炼  MOENEGIMOD-AGLAEA_TRIAL_WORLD_BEARING
+  律法的试炼  MOENEGIMOD-AGLAEA_TRIAL_LAW
+  海洋的试炼  MOENEGIMOD-AGLAEA_TRIAL_OCEAN
+  岁月的试炼  MOENEGIMOD-AGLAEA_TRIAL_TIME
+  大地的试炼  MOENEGIMOD-AGLAEA_TRIAL_EARTH
+  爱的祝福    MOENEGIMOD-AGLAEA_TRIAL_TRUE_SELF
+
 ------------------------------------------------------------------------
 二、能力 / Buff（控制台：power <ID> <数量> <目标序号>，0 = 自己）
 ------------------------------------------------------------------------
@@ -153,7 +168,20 @@
   衣匠           MOENEGIMOD-TAILOR_SWARM_POWER
   衣匠强化         MOENEGIMOD-TAILOR_MAX_HP_BONUS_POWER
   论证形态         MOENEGIMOD-ARGUMENT_FORM_POWER
-  逐火之路         MOENEGIMOD-EMBER_PATH_POWER
+  逐火之路         MOENEGIMOD-EMBER_PATH_TRIAL_POWER
+  浪漫的试炼        MOENEGIMOD-ROMANCE_TRIAL_POWER
+  门径的试炼        MOENEGIMOD-PATHWAY_TRIAL_POWER
+  纷争的试炼        MOENEGIMOD-STRIFE_TRIAL_POWER
+  死生的试炼        MOENEGIMOD-LIFE_DEATH_TRIAL_POWER
+  理性的试炼        MOENEGIMOD-REASON_TRIAL_POWER
+  天空的试炼        MOENEGIMOD-SKY_TRIAL_POWER
+  诡计的试炼        MOENEGIMOD-TRICKERY_TRIAL_POWER
+  负世的试炼        MOENEGIMOD-WORLD_BEARING_TRIAL_POWER
+  律法的试炼        MOENEGIMOD-LAW_TRIAL_POWER
+  海洋的试炼        MOENEGIMOD-OCEAN_TRIAL_POWER
+  岁月的试炼        MOENEGIMOD-TIME_TRIAL_POWER
+  大地的试炼        MOENEGIMOD-EARTH_TRIAL_POWER
+  爱的祝福          MOENEGIMOD-TRUE_SELF_TRIAL_POWER
   逮捕           MOENEGIMOD-ARREST_POWER
   金丝           MOENEGIMOD-GOLDEN_THREAD_POWER
   金丝成障         MOENEGIMOD-GOLD_BARRIER_POWER
@@ -177,6 +205,16 @@
   熔光手链   MOENEGIMOD-AGLAEA_MOLTEN_BRACELET
   诛线记录   MOENEGIMOD-AGLAEA_EXECUTION_RECORD
   黄金手链   MOENEGIMOD-AGLAEA_TOY
+  黑日狮鹫的头 MOENEGIMOD-AGLAEA_BLACK_SUN_GRIFFIN_HEAD
+  识刻锚    MOENEGIMOD-AGLAEA_KNOWLEDGE_ANCHOR
+  金枝誓言   MOENEGIMOD-AGLAEA_GOLDEN_BRANCH_OATH
+
+------------------------------------------------------------------------
+三·五、药水（控制台：potion <ID>）
+------------------------------------------------------------------------
+  阿赖耶华   MOENEGIMOD-AGLAEA_ALAYA_FLOWER
+  仙馔秘酿   MOENEGIMOD-AGLAEA_AMBROSIA_BREW
+  英雄变量   MOENEGIMOD-AGLAEA_HERO_VARIABLE
 
 ------------------------------------------------------------------------
 四、怪物 / 遭遇战

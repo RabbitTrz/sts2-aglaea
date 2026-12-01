@@ -20,7 +20,7 @@ public class AglaeaStarburst() : AglaeaCard(2,
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(12, ValueProp.Move),
-        new EnergyVar(1)
+        new EnergyVar(2)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
@@ -39,6 +39,6 @@ public class AglaeaStarburst() : AglaeaCard(2,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Energy.UpgradeValueBy(1m);
+        DynamicVars.Damage.UpgradeValueBy(3m);
     }
 }

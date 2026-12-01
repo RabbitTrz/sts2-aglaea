@@ -1,13 +1,15 @@
 using Godot;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Powers;
 using MoeNegiMod.Aglaea.Character;
+using MoeNegiMod.Aglaea.Commands;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,8 +18,9 @@ namespace MoeNegiMod.Aglaea.Powers;
 
 /// <summary>
 /// 至高之姿（玩家身上的 Buff，Counter 叠层）：
-/// 每打出 1 张攻击牌时，消耗 1 层「至高之姿」，抽 1 张牌，并获得 1 层「金丝」。
-/// 当「至高之姿」层数归 0（或被其他机制移除）时，移除玩家身上所有的「金丝」。
+/// 层数 > 0 时，自己每打出 1 张攻击牌：抽 1 张牌，并获得 1 层金丝；
+/// 衣匠攻击不扣除生命值（由 TailorCmd 读取本 power 判断）。
+/// 每回合开始时失去 1 层；层数归 0 时移除所有金丝。
 /// </summary>
 public sealed class SupremePosePower : AglaeaPower
 {
@@ -32,14 +35,13 @@ public sealed class SupremePosePower : AglaeaPower
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    /// <summary>获得至高之姿：挂上金色环特效（原版恶魔形态同款挂点）。</summary>
     public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
         _vfx = AglaeaVfx.AttachFormVfx(Owner, AglaeaVfx.SupremePoseAuraScenePath);
         return Task.CompletedTask;
     }
 
-    // 每打出 1 张攻击牌：消耗 1 层 → 抽 1 张 → 获得 1 层金丝。
+    // 每打出 1 张自己的攻击牌：抽 1 张牌 → 获得 1 层金丝。不再消耗至高之姿层数。
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (cardPlay.Card.Type != CardType.Attack)
@@ -47,10 +49,12 @@ public sealed class SupremePosePower : AglaeaPower
             return;
         }
 
-        // 只响应【自己】打出的攻击牌。
-        // 钩子会收到全场所有角色的出牌——不判断归属的话，队友打攻击牌会消耗自己的
-        // 至高之姿层数、并替自己抽牌（多人实测到的 bug）。
         if (cardPlay.Card.Owner?.Creature != Owner)
+        {
+            return;
+        }
+
+        if (Amount <= 0)
         {
             return;
         }
@@ -61,43 +65,51 @@ public sealed class SupremePosePower : AglaeaPower
             return;
         }
 
-        // 已无层数（理论上不应发生，兜底）：不再触发，避免降为负数。
-        if (Amount <= 0)
+        await CardPileCmd.Draw(choiceContext, 1, player);
+        await PowerCmd.Apply<GoldenThreadPower>(
+            choiceContext, Owner, 1, Owner, cardPlay.Card);
+    }
+
+    // 玩家回合开始：失去 1 层。蓄势绵延在场时跳过。
+    //
+    // 时点必须在 AfterPlayerTurnStartEarly（早于遗物的常规 AfterPlayerTurnStart）。
+    // 游戏顺序是 SetupPlayerTurn（能量重置/抽牌/AfterPlayerTurnStart）之后才 AfterSideTurnStart；
+    // 若放在 AfterSideTurnStart，手链在 AfterPlayerTurnStart 刚给的 1 层会在同一回合开始被立刻移除。
+    public override async Task AfterPlayerTurnStartEarly(
+        PlayerChoiceContext choiceContext, Player player)
+    {
+        if (player != Owner.Player || !Owner.IsAlive)
         {
-            await PowerCmd.Remove<SupremePosePower>(Owner);
             return;
         }
 
-        // 消耗 1 层至高之姿。
-        SetAmount(Amount - 1);
-
-        // 通知「至高之姿消耗」监听者（命运眼睑、蓄势绵延等）。
-        foreach (var listener in Owner.Powers.OfType<ISupremePoseConsumeListener>())
+        if (Owner.GetPower<EndlessChargePower>() != null)
         {
-            await listener.OnSupremePoseConsumed(1);
+            return;
         }
 
-        // 抽 1 张牌。
-        await CardPileCmd.Draw(choiceContext, 1, player);
-
-        // 归 0 时移除自身（金丝清理统一在 AfterRemoved 中处理）。
         if (Amount <= 0)
         {
-            await PowerCmd.Remove<SupremePosePower>(Owner);
+            return;
+        }
+
+        if (Amount <= 1)
+        {
+            await SupremePoseCmd.Exit(choiceContext, player, null);
         }
         else
         {
-            await PowerCmd.Apply<GoldenThreadPower>(
-                choiceContext, Owner, 1, Owner, cardPlay.Card);
+            SetAmount(Amount - 1);
         }
     }
 
-    // 至高之姿被移除（无论何种方式）时：撤掉环状特效，并一并移除玩家身上所有金丝。
+    // 至高之姿被移除（任何方式）时：撤掉环状特效，并清空金丝。
+    // “退出”路径（SupremePoseCmd.Exit）会先移走金丝；这里只是兜底。
     public override async Task AfterRemoved(Creature oldOwner)
     {
         _vfx?.QueueFree();
         _vfx = null;
 
-        await PowerCmd.Remove<GoldenThreadPower>(oldOwner);
+        await GoldenThreadCmd.RemoveAllSilent(oldOwner);
     }
 }

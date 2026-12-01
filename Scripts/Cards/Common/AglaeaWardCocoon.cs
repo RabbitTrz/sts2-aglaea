@@ -19,7 +19,7 @@ public class AglaeaWardCocoon() : AglaeaCard(1,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(4, ValueProp.Move),
+        new BlockVar(6, ValueProp.Move),
         new CardsVar(1)
     ];
 

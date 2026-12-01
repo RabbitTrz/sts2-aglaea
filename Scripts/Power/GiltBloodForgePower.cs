@@ -1,62 +1,86 @@
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
-using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.ValueProps;
-using System.Collections.Generic;
 using System.Threading.Tasks;
+using MainFile = Aglaea.MainFile;
 
 namespace MoeNegiMod.Aglaea.Powers;
 
 /// <summary>
-/// 金血浇铸：每回合开始时，失去等同于本能力层数的生命，获得 3 倍层数的至高之姿。
-///
-/// 每层 = 每回合 1 点生命 → 3 层至高之姿（即 1:3 的兑换比例）。
-/// Amount 即层数，也是能力图标上显示的数字：
-///   1 层 → 每回合失 1 点生命，得 3 层至高之姿
-///   2 层 → 每回合失 2 点生命，得 6 层至高之姿
-/// 卡牌每次打出为能力累积 1 层（见 AglaeaGiltBloodForge）。
+/// 金血浇铸：每回合第一次失去能量时，失去 1 点生命，并恢复本次失去的能量。
+/// “失去能量”包含出牌耗能与其它明确扣能效果（由 EnergyEventsPatch 观察 Energy setter 得到）。
 /// </summary>
 public sealed class GiltBloodForgePower : AglaeaPower
 {
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<SupremePosePower>(),
-        HoverTipFactory.FromPower<GoldenThreadPower>()
-    ];
+    private bool _usedThisTurn;
 
-    /// <summary>每层能力对应的至高之姿层数。</summary>
-    private const decimal _supremePosePerStack = 3m;
+    private bool _resolving;
 
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerStackType StackType => PowerStackType.Single;
 
-    public override async Task AfterSideTurnStart(
-        CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    public override Task AfterApplied(MegaCrit.Sts2.Core.Entities.Creatures.Creature? applier, MegaCrit.Sts2.Core.Models.CardModel? cardSource)
     {
-        if (!participants.Contains(Owner))
+        _usedThisTurn = false;
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterPlayerTurnStartEarly(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (player == Owner.Player)
+        {
+            _usedThisTurn = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>由 EnergyEventsPatch 在能量实际减少后调用。amount 为正的失去量。</summary>
+    internal void OnEnergyLost(int amount)
+    {
+        if (amount <= 0 || _usedThisTurn || _resolving)
         {
             return;
         }
 
-        Flash();
+        var player = Owner.Player;
+        if (player == null || !Owner.IsAlive || !CombatManager.Instance.IsInProgress || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
 
-        // 【失去生命】而非【受到伤害】——这两者在 STS2 里是两个不同的概念：
-        //   · 失去生命：Unblockable + Unpowered，不传 dealer，
-        //     不吃格挡 / 力量 / 虚弱 / 易伤，也不会触发「本回合是否受到过伤害」类判定
-        //     （如静息蓄势），因此不会污染「无伤回合」。
-        //   · 受到伤害：由某个 dealer 造成，走完整的增伤 / 减伤 / 格挡管线。
-        // 此处对齐能力型 buff 的失血写法（如 DemisePower）而非卡牌的失血写法：
-        // 失血来源不是卡，故不带 ValueProp.Move、也不传 this/cardPlay。
-        await CreatureCmd.Damage(
-            new ThrowingPlayerChoiceContext(), Owner, Amount,
-            ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+        _usedThisTurn = true;
+        TaskHelper.RunSafely(Resolve(player, amount));
+    }
 
-        // 1 层 = 3 层至高之姿。
-        await PowerCmd.Apply<SupremePosePower>(
-            new ThrowingPlayerChoiceContext(), Owner, Amount * _supremePosePerStack, Owner, null);
+    private async Task Resolve(Player player, int lostEnergy)
+    {
+        _resolving = true;
+        try
+        {
+            // 与原版 Ironclad 的失血牌（Offering / Bloodletting / Hemokinesis）一致：
+            // 不格挡、不吃力量/虚弱等倍率。
+            await CreatureCmd.Damage(
+                new ThrowingPlayerChoiceContext(), Owner, 1,
+                ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, null, null);
+
+            if (Owner.IsAlive && CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding)
+            {
+                await PlayerCmd.GainEnergy(lostEnergy, player);
+            }
+        }
+        catch (System.Exception ex)
+        {
+            MainFile.Logger.Warn($"[Aglaea] 金血浇铸结算失败：{ex.Message}");
+        }
+        finally
+        {
+            _resolving = false;
+        }
     }
 }
