@@ -13,6 +13,7 @@ using MoeNegiMod.Aglaea.Commands;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using MainFile = Aglaea.MainFile;
 
 namespace MoeNegiMod.Aglaea.Powers;
 
@@ -38,6 +39,20 @@ public sealed class SupremePosePower : AglaeaPower
     public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
         _vfx = AglaeaVfx.AttachFormVfx(Owner, AglaeaVfx.SupremePoseAuraScenePath);
+        MainFile.Logger.Info(
+            $"[Aglaea] 至高之姿获得：{Amount} 层（回合 {Owner.Player?.PlayerCombatState?.TurnNumber}）");
+        return Task.CompletedTask;
+    }
+
+    public override Task AfterPowerAmountChanged(
+        PlayerChoiceContext choiceContext, PowerModel power, decimal amount,
+        Creature? applier, CardModel? cardSource)
+    {
+        if (power == this && amount > 0m)
+        {
+            MainFile.Logger.Info(
+                $"[Aglaea] 至高之姿叠层：+{amount} -> {Amount}（回合 {Owner.Player?.PlayerCombatState?.TurnNumber}）");
+        }
         return Task.CompletedTask;
     }
 
@@ -72,11 +87,12 @@ public sealed class SupremePosePower : AglaeaPower
 
     // 玩家回合开始：失去 1 层。蓄势绵延在场时跳过。
     //
-    // 时点必须在 AfterPlayerTurnStartEarly（早于遗物的常规 AfterPlayerTurnStart）。
-    // 游戏顺序是 SetupPlayerTurn（能量重置/抽牌/AfterPlayerTurnStart）之后才 AfterSideTurnStart；
-    // 若放在 AfterSideTurnStart，手链在 AfterPlayerTurnStart 刚给的 1 层会在同一回合开始被立刻移除。
-    public override async Task AfterPlayerTurnStartEarly(
-        PlayerChoiceContext choiceContext, Player player)
+    // 时点放在 BeforeHandDraw：它早于本回合的抽牌，也早于所有“抽到自动打出”的效果。
+    // 原先放在 AfterPlayerTurnStartEarly 时，开局抽牌阶段自动打出的【苦难织者】等
+    // 会先给至高之姿，随后同一个 Early 钩子立刻把它衰减掉，表现为偶发的“刚开始就结束”。
+    // 攻击、药水、遗物等其它时点给的至高之姿都在抽牌之后，不受影响。
+    public override async Task BeforeHandDraw(
+        Player player, PlayerChoiceContext choiceContext, ICombatState combatState)
     {
         if (player != Owner.Player || !Owner.IsAlive)
         {
@@ -93,12 +109,16 @@ public sealed class SupremePosePower : AglaeaPower
             return;
         }
 
+        int turn = player.PlayerCombatState?.TurnNumber ?? -1;
+
         if (Amount <= 1)
         {
+            MainFile.Logger.Info($"[Aglaea] 至高之姿回合衰减：{Amount} -> 0（回合 {turn}）");
             await SupremePoseCmd.Exit(choiceContext, player, null);
         }
         else
         {
+            MainFile.Logger.Info($"[Aglaea] 至高之姿回合衰减：{Amount} -> {Amount - 1}（回合 {turn}）");
             SetAmount(Amount - 1);
         }
     }

@@ -1,0 +1,13 @@
+{
+  "MOENEGIMOD-ALLY_LONG_VFX.hover.desc": "On: play allied full-screen performances — the animations for [gold]Coalescence of Dew[/gold], [gold]Weaver under Woe[/gold], [gold]Draped Stance[/gold], and [gold]Gathering Stance[/gold].\nOff: skip these performances (card effects still resolve). The [gold]Supreme Stance[/gold] golden ring on the character is unaffected by this toggle.",
+  "MOENEGIMOD-ALLY_LONG_VFX.hover.title": "Allied Long VFX (Full-Screen Performances)",
+  "MOENEGIMOD-ALLY_LONG_VFX.title": "Allied Long VFX",
+  "MOENEGIMOD-AUDIO_SECTION.title": "Audio",
+  "MOENEGIMOD-BGM_VOLUME_PERCENT.hover.desc": "Playback volume of the custom BGM for the Zandar boss fight (percent).\nIt plays directly from an audio file and does not go through the game's music bus, so the in-game music volume slider does not affect it — lower this if it drowns out sound effects.",
+  "MOENEGIMOD-BGM_VOLUME_PERCENT.hover.title": "Custom BGM Volume",
+  "MOENEGIMOD-BGM_VOLUME_PERCENT.title": "BGM Volume (%)",
+  "MOENEGIMOD-ENEMY_LONG_VFX.hover.desc": "On: play enemy full-screen performances — Zandar's [gold]Query: Prime Mover's Outcome[/gold] ultimate animation.\nOff: skip the performance (combat resolution is unaffected).",
+  "MOENEGIMOD-ENEMY_LONG_VFX.hover.title": "Enemy Long VFX (Full-Screen Performances)",
+  "MOENEGIMOD-ENEMY_LONG_VFX.title": "Enemy Long VFX",
+  "MOENEGIMOD-VFX_SECTION.title": "Visual Effects"
+}

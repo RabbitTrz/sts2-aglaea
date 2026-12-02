@@ -1,0 +1,16 @@
+{
+  "MOENEGIMOD-AGLAEA.aromaPrinciple": "[sine][pink]Aglaea[/pink][/sine]",
+  "MOENEGIMOD-AGLAEA.banter.alive.endTurnPing": "Be direct.",
+  "MOENEGIMOD-AGLAEA.banter.dead.endTurnPing": "Be direct.",
+  "MOENEGIMOD-AGLAEA.cardsModifierDescription": "Aglaea's cards will appear in shops and rewards.",
+  "MOENEGIMOD-AGLAEA.cardsModifierTitle": "Aglaea Cards",
+  "MOENEGIMOD-AGLAEA.description": "A Demigod bearing the Coreflame of Romance, Leader of Flame-Chase, Dressmaster of Okhema.\nTogether with Garmentmaker, she sweeps away her enemies in a graceful dance.",
+  "MOENEGIMOD-AGLAEA.eventDeathPrevention": "I cannot stop here yet.",
+  "MOENEGIMOD-AGLAEA.goldMonologue": "[sine]Shiny, shiny...[/sine]...",
+  "MOENEGIMOD-AGLAEA.possessiveAdjective": "her",
+  "MOENEGIMOD-AGLAEA.pronounObject": "her",
+  "MOENEGIMOD-AGLAEA.pronounPossessive": "hers",
+  "MOENEGIMOD-AGLAEA.pronounSubject": "she",
+  "MOENEGIMOD-AGLAEA.title": "Aglaea",
+  "MOENEGIMOD-AGLAEA.titleObject": "Aglaea"
+}

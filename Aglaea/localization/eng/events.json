@@ -1,0 +1,14 @@
+{
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.END.description": "[pink]\"...And so the story ends. The fallen heroes returned from the nether realm, and the ravaged villages were restored. Everyone joined hands, singing and dancing around the bonfire until twilight's end...\"[/pink]\n[pink]\"How about that? Isn't it wonderful? I love the ending most. It comes with a little touch of fantasy.\"[/pink] The girl closes the book, and the heroes and epics all become a page of eternity.\n[pink]\"Well then, I look forward to seeing you again. I'm sure our story will have a romantic ending too.\"[/pink]",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.INITIAL.description": "You open your eyes to find yourself amidst [gold]waves of golden wheat[/gold]. A gentle breeze caresses your face as wisps of smoke rise from the chimneys of a distant village. Though the sun is nowhere to be seen in the sky, it radiates a soft, bright glow.\n[pink]\"Hey, fancy seeing you here.\"[/pink] A familiar voice comes from behind. You turn around to find [pink]that girl[/pink], wheat grains stuck to the hem and cuffs of her clothes, as if she's been napping in the fields.\n[pink]\"Ah, just to be clear, I wasn't slacking off. I was just getting some creative inspiration here. Look, I made you this wreath from wheat stalks. It's yours!\"[/pink]",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.INITIAL.options.ACCEPT.description": "Heal to full HP.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.INITIAL.options.ACCEPT.title": "Thank you, I'll take good care of it.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.description": "[pink]\"Hehe, no need to thank me! I'm just glad you like it. After all the adventures we've been through together, consider it a little memento.\"[/pink]\n[pink]\"Speaking of stories...\"[/pink] The girl conjures up [blue]a seemingly familiar, thick book[/blue], and its pages rustle in the wind.\n[pink]\"What kind of story would you like to hear today?\"[/pink]",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.options.ADVENTURE.description": "Obtain 2 rare card rewards.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.options.ADVENTURE.title": "An exciting adventure story.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.options.FABLE.description": "Obtain 1 rare relic.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.options.FABLE.title": "A mythological fable.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.options.REUNION.description": "Gain 24 Max HP.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.pages.STORY.options.REUNION.title": "A perfect tale with a happily-ever-after ending.",
+  "MOENEGIMOD-AGLAEA_RIPPLE_EVENT.title": "Cyrene"
+}

@@ -138,3 +138,25 @@ internal static class AglaeaRevivePatch
         AglaeaAnimationPatch.FindDriver(__instance)?.PlayRevive();
     }
 }
+
+/// <summary>
+/// BaseLib 用 `new NCreatureVisuals()` 造出来的静态图立绘不会跑 Godot 的 `_Ready`，
+/// 于是原版 `NCreatureVisuals` 里缓存的 `_body`（即 `%Visuals`）一直是 null，
+/// `GetCurrentBody()` 返回 null。帝王蟹（Kaiser Crab）的【被包围】power 正是靠
+/// `NCreature.Body.Scale.X` 让角色左右转身——Body 为 null 时阿格莱雅和衣匠都不会转身。
+///
+/// 这里只在本 mod 的立绘上补一个回退：原版结果非 null 时不动，为 null 时返回 `%Visuals`。
+/// </summary>
+[HarmonyPatch(typeof(NCreatureVisuals), nameof(NCreatureVisuals.GetCurrentBody))]
+internal static class AglaeaBodyPatch
+{
+    private static void Postfix(NCreatureVisuals __instance, ref Node2D __result)
+    {
+        if (__result != null || !AglaeaVisuals.IsOurVisuals(__instance))
+        {
+            return;
+        }
+
+        __result = __instance.GetNodeOrNull<Node2D>("%Visuals");
+    }
+}
