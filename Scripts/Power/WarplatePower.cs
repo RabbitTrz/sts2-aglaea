@@ -17,7 +17,7 @@ namespace MoeNegiMod.Aglaea.Powers;
 /// <summary>
 /// 战甲（天谴斗士自身 Buff，Counter 递减）：
 /// 每被攻击 N 次，就在我方所有玩家手牌中放入 1 张【战甲】，然后重新开始计数。
-/// N 为动态阈值：1 + 玩家数 × 3（单人 = 4；2026-10-06 用户定的公式）。
+/// N 为动态阈值：2 + 玩家数 × 2（单人 = 4，双人 = 6，四人 = 10）。
 ///
 /// Amount 语义 = 距离下次触发还差几次被攻击（N → 1），图标数字直接就是它。
 /// 计数用 <see cref="PowerModel.SetAmount"/> 手改而不是 <c>PowerCmd.Decrement</c> ——
@@ -25,10 +25,10 @@ namespace MoeNegiMod.Aglaea.Powers;
 /// </summary>
 public sealed class WarplatePower : AglaeaPower
 {
-    /// <summary>触发所需的被攻击次数：1 + 玩家数 × 3。</summary>
+    /// <summary>触发所需的被攻击次数：2 + 玩家数 × 2。</summary>
     public static int GetHitsRequired(int playerCount)
     {
-        return 1 + playerCount * 3;
+        return 2 + playerCount * 2;
     }
 
     /// <summary>本场战斗的阈值（跟随队伍人数）。</summary>

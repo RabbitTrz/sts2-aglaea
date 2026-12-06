@@ -42,7 +42,7 @@ public sealed class AglaeaScourgeFighter : CustomMonsterModel
     {
         await base.AfterAddedToRoom();
 
-        // amount 只作占位：真正的阈值（1 + 玩家数 × 3）由 power 的 AfterApplied 设置。
+        // amount 只作占位：真正的阈值（2 + 玩家数 × 2）由 power 的 AfterApplied 设置。
         await PowerCmd.Apply<WarplatePower>(
             new ThrowingPlayerChoiceContext(), Creature, 1, Creature, null);
     }
@@ -70,7 +70,7 @@ public sealed class AglaeaScourgeFighter : CustomMonsterModel
 
         // 攻击不变，同时将 1 张【眩晕】放入玩家抽牌堆。
         await CardPileCmd.AddToCombatAndPreview<Dazed>(
-            targets, PileType.Draw, 1, null);
+            targets, PileType.Draw, 1, null, CardPilePosition.Random);
     }
 
     protected override string VisualsPath => AglaeaVisuals.ScourgeFighterScenePath;

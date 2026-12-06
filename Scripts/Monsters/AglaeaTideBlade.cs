@@ -60,7 +60,7 @@ public sealed class AglaeaTideBlade : CustomMonsterModel
             .Execute(null);
 
         await CardPileCmd.AddToCombatAndPreview<Wound>(
-            targets, PileType.Draw, 1, null);
+            targets, PileType.Draw, 1, null, CardPilePosition.Random);
     }
 
     protected override string VisualsPath => AglaeaVisuals.TideBladeScenePath;

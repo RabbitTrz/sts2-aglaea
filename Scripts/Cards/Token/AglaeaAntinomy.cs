@@ -49,6 +49,6 @@ public class AglaeaAntinomy() : AglaeaCard(0,
     protected override async Task OnTurnEndInHand(PlayerChoiceContext choiceContext)
     {
         await CardPileCmd.AddToCombatAndPreview<VoidCard>(
-            Owner.Creature, PileType.Draw, 1, null);
+            Owner.Creature, PileType.Draw, 1, null, CardPilePosition.Random);
     }
 }

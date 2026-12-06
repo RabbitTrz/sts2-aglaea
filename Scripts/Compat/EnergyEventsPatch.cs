@@ -20,13 +20,20 @@ internal static class AglaeaEnergyEvents
 {
     internal static int ResetDepth;
 
+    /// <summary>
+    /// 手链发放“战斗开始能量”时临时静默 setter 计数，改由手链显式计数。
+    /// 多人实测：这一笔 +1 在不同客户端可能只有一边被 setter 捕获，导致
+    /// relic 的 EnergyGained 校验和 4 vs 3，直接触发 StateDivergence。
+    /// </summary>
+    internal static int SuppressDepth;
+
     internal static void Handle(Player player, int delta, bool duringReset)
     {
         if (delta > 0)
         {
             // 回合自然能量由手链在 AfterPlayerTurnStart 里按 MaxEnergy 显式计数；
             // 这里跳过 ResetEnergy/AddMaxEnergyToCurrent 的 setter，避免“剩余能量导致 delta=0 时漏计”或重复计数。
-            if (duringReset)
+            if (duringReset || SuppressDepth > 0)
             {
                 return;
             }

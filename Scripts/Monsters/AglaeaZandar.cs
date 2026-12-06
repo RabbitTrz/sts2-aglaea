@@ -66,8 +66,8 @@ public sealed class AglaeaZandar : CustomMonsterModel
         }
     }
 
-    /// <summary>论证形态计数阈值：7 + 玩家数 × 1（2026-10-06 用户定的动态公式）。</summary>
-    private int ArgumentThreshold => 7 + (CombatState?.Players.Count ?? 1);
+    /// <summary>论证形态计数阈值：固定 8 次死亡（不再随玩家数变化）。</summary>
+    private const int ArgumentThreshold = 8;
 
     /// <summary>【秘所思公理】每次召唤的天谴斗士数量。</summary>
     private const int SummonPerCast = 2;
