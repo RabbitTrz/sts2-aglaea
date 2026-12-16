@@ -73,7 +73,8 @@ public sealed class TailorSwarmPower : AglaeaPower
     // （v0.1.3 之前这里还有一条「锻泪匠躯 → 均摊伤害」的分支，随该牌重做为
     //   「衣匠死亡时 AOE」而移除。）
     public override decimal ModifyHpLostBeforeOsty(
-        Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+        Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource,
+        DamagePreviewTiming timing)
     {
         if (target != Owner)
         {

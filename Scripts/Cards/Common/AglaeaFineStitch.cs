@@ -2,7 +2,9 @@ using BaseLib.Utils;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
@@ -30,8 +32,8 @@ public class AglaeaFineStitch() : AglaeaCard(1,
             return;
         }
 
-        // 读取敌人本次意图的攻击伤害值。
-        int damage = GetIntentAttackDamage(target);
+        // 读取敌人本次意图的攻击伤害值（按出牌者自己的视角计算）。
+        int damage = GetIntentAttackDamage(target, cardPlay.Player);
 
         if (damage > 0)
         {
@@ -40,19 +42,33 @@ public class AglaeaFineStitch() : AglaeaCard(1,
         }
     }
 
-    private int GetIntentAttackDamage(Creature target)
+    private int GetIntentAttackDamage(Creature target, Player player)
     {
         var attackIntent = target.Monster?.NextMove?.Intents?
             .OfType<AttackIntent>()
             .FirstOrDefault();
-        if (attackIntent == null)
+        if (attackIntent?.DamageCalc == null)
         {
             return 0;
         }
 
-        var enemies = target.CombatState?.HittableEnemies
-            ?? Enumerable.Empty<Creature>().ToList();
-        return attackIntent.GetSingleDamage(enemies, target);
+        // 不能直接用 attackIntent.GetSingleDamage：它内部取 LocalContext.GetMe，
+        // 多人下每个客户端会用自己的本地玩家计算意图伤害，导致细针密缕的伤害不同步。
+        // 这里固定用“打出这张牌的玩家”的视角，所有客户端算出同一个值。
+        decimal amount = Hook.ModifyDamage(
+            player.RunState,
+            player.Creature.CombatState,
+            player.Creature,
+            target,
+            attackIntent.DamageCalc(),
+            ValueProp.Move,
+            null,
+            null,
+            ModifyDamageHookType.All,
+            CardPreviewMode.None,
+            out _);
+
+        return System.Math.Max(0, (int)amount);
     }
 
     protected override void OnUpgrade()

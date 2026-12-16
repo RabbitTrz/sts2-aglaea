@@ -116,7 +116,7 @@ internal static class AglaeaEnergyAddMaxMarkerPatch
 [HarmonyPatch(typeof(PlayerCombatState), "set_Energy")]
 internal static class AglaeaEnergyChangedPatch
 {
-    private static readonly AccessTools.FieldRef<PlayerCombatState, Player> PlayerField =
+    internal static readonly AccessTools.FieldRef<PlayerCombatState, Player> PlayerField =
         AccessTools.FieldRefAccess<PlayerCombatState, Player>("_player");
 
     [HarmonyPrefix]
@@ -155,5 +155,75 @@ internal static class AglaeaEnergyChangedPatch
         }
 
         AglaeaEnergyEvents.Handle(player, delta, AglaeaEnergyEvents.ResetDepth > 0);
+    }
+}
+
+/// <summary>
+/// 直接观察 <see cref="PlayerCombatState.GainEnergy"/> 的实际能量增量。
+///
+/// v0.115 beta 有玩家反馈“能量获取牌（如披姿）加能量后手链计数不变”。
+/// 仅依赖 Energy 属性 setter 的 Harmony postfix 可能受新版本实现/内联影响；
+/// 这里在 GainEnergy 的入口/出口直接比较 Energy，并临时静默 setter 防止重复计数。
+/// PlayerCmd.GainEnergy、SetEnergy 以及绝大多数能量获取牌最终都走这个方法。
+/// </summary>
+[HarmonyPatch(typeof(PlayerCombatState), nameof(PlayerCombatState.GainEnergy))]
+internal static class AglaeaEnergyGainPatch
+{
+    // Harmony 只认单个 __state 参数；多个状态字段必须打包进同一个类型。
+    private struct GainEnergyState
+    {
+        public int EnergyBefore;
+
+        public bool Suppressed;
+    }
+
+    [HarmonyPrefix]
+    private static void Prefix(PlayerCombatState __instance, out GainEnergyState __state)
+    {
+        __state = new GainEnergyState
+        {
+            EnergyBefore = __instance.Energy,
+            Suppressed = AglaeaEnergyEvents.SuppressDepth > 0 || AglaeaEnergyEvents.ResetDepth > 0,
+        };
+        // 静默 setter 补丁，避免同一笔能量被两个 patch 各计一次。
+        AglaeaEnergyEvents.SuppressDepth++;
+    }
+
+    [HarmonyPostfix]
+    private static void Postfix(PlayerCombatState __instance, GainEnergyState __state)
+    {
+        AglaeaEnergyEvents.SuppressDepth--;
+        if (__state.Suppressed)
+        {
+            return;
+        }
+
+        int delta = __instance.Energy - __state.EnergyBefore;
+        if (delta <= 0)
+        {
+            return;
+        }
+
+        if (!CombatManager.Instance.IsInProgress || CombatManager.Instance.IsOverOrEnding)
+        {
+            return;
+        }
+
+        Player player;
+        try
+        {
+            player = AglaeaEnergyChangedPatch.PlayerField(__instance);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (player?.Creature == null)
+        {
+            return;
+        }
+
+        AglaeaEnergyEvents.Handle(player, delta, duringReset: false);
     }
 }
